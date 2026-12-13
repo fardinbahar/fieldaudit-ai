@@ -1,0 +1,16 @@
+[theme]
+base = "light"
+primaryColor = "#116B53"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F6F4"
+textColor = "#173931"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showErrorDetails = "none"
+
+[server]
+enableXsrfProtection = true
+enableCORS = true

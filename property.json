@@ -1,0 +1,51 @@
+{
+  "location": "Wolf Creek Golf Club",
+  "address": "3000 Union Rd SW, Atlanta, GA 30331",
+  "place_id": "ChIJidBnzN4f9YgR1h0vjjRg_10",
+  "timezone": "America/New_York",
+  "logo": "wolfcreek.webp",
+  "standards": {
+    "Cleanliness": {
+      "rule": "Keep the clubhouse and guest areas clean and free of litter.",
+      "severity": "Low",
+      "days": 0,
+      "timing": "By the end of the shift",
+      "action": "Clean the reported area and verify it during the next walkthrough.",
+      "question": "Are the clubhouse and guest areas clean and free of litter?",
+      "gap": "The reported guest-area condition conflicts with the requirement for clean, litter-free spaces.",
+      "reason": "Routine housekeeping can be addressed within the current shift."
+    },
+    "Safety": {
+      "rule": "Keep walkways and exits clear of obstructions.",
+      "severity": "Critical",
+      "days": 0,
+      "timing": "Immediately",
+      "action": "Notify the site lead immediately and verify the affected route is clear.",
+      "question": "Are walkways and exits clear of obstructions?",
+      "gap": "The reported obstruction conflicts with the requirement to keep routes clear.",
+      "reason": "Obstructions can prevent access or exit, so the demonstration standard calls for immediate escalation."
+    },
+    "Signage": {
+      "rule": "Keep directional signs visible and legible.",
+      "severity": "Medium",
+      "days": 7,
+      "timing": "Within 7 calendar days",
+      "action": "Provide temporary directions today. Restore visibility and legibility of the affected sign and check it from the approach.",
+      "question": "Are directional signs visible and easy to read?",
+      "gap": "The reported condition prevents the directional sign from meeting the visibility and readability requirement.",
+      "reason": "Temporary directions can help guests while the sign is restored.",
+      "initial_step": "Provide temporary directions today."
+    },
+    "Operations": {
+      "rule": "Staff the check-in desk and keep it ready to assist guests.",
+      "severity": "High",
+      "days": 1,
+      "timing": "By the next day",
+      "action": "Arrange immediate desk coverage and confirm the next shift’s staffing plan with the lead.",
+      "question": "Is the check-in desk staffed and ready to assist guests?",
+      "gap": "The reported coverage or readiness gap conflicts with the check-in requirement.",
+      "reason": "A gap at check-in can interrupt guest service and needs prompt coverage.",
+      "initial_step": "Arrange immediate desk coverage"
+    }
+  }
+}
