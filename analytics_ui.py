@@ -6,6 +6,7 @@ from html import escape
 import streamlit as st
 
 from actions import timeline
+from reports import badge
 from standards import PRIORITY
 
 PALETTE = {"Critical": "#c23844", "High": "#ec792a", "Medium": "#e2b529", "Low": "#23916b"}
@@ -26,15 +27,16 @@ def executive(items):
     if not items:
         st.write("No supported findings to prioritize. This does not certify compliance.")
         return
+    cards = []
     for i, item in enumerate(sorted(items, key=lambda f: PRIORITY.index(f["severity"]))[:2]):
         quote = item.get("excerpt") or next(iter(item["evidence"].values()), "")
         label = "First priority" if not i else "Next priority"
-        st.html(f"""<div class="priority"><b>{label} · {escape(item['category'])} · {item['severity']}</b>
+        cards.append(f"""<div class="priority">{badge(item['severity'])} <b>{label} · {escape(item['category'])}</b>
         <div>“{escape(quote)}”</div><p>{escape(item['action'])} <b>{escape(item['deadline'])}</b></p></div>""")
+    st.html('<div class="priorities">' + "".join(cards) + "</div>")
 
 
 def dashboard(items, categories, questions=(), states=None):
-    executive(items)
     counts = Counter(i["severity"] for i in items)
     slices, legend, bars = [], [], []
     offset = 0
@@ -57,6 +59,7 @@ def dashboard(items, categories, questions=(), states=None):
     <small>Findings</small></div></div><section>{''.join(legend)}</section></div></article>
     <article><strong>Category risk</strong>{''.join(bars)}</article></section>""")
     st.caption("Bar length shows the highest supported severity in each category. Unresolved questions are excluded from counts.")
+    executive(items)
     timeline(items, states)
 
 
@@ -76,14 +79,14 @@ def historical(rows):
     chart = (alt.Chart(alt.Data(values=series))
              .transform_fold(["Total", "Critical", "High"], as_=["Series", "Findings"])
              .mark_line(point=True, strokeWidth=3)
-             .encode(x=alt.X("Visit:N", sort=[x["Visit"] for x in series], axis=alt.Axis(labelAngle=-25)),
+             .encode(x=alt.X("Visit:N", sort=[x["Visit"] for x in series], axis=alt.Axis(labelAngle=-25, labelOverlap=True, title=None, labelFontSize=12)),
                      y=alt.Y("Findings:Q", axis=alt.Axis(tickMinStep=1), scale=alt.Scale(zero=True)),
                      color=alt.Color("Series:N", scale=alt.Scale(domain=["Total", "Critical", "High"],
                                       range=["#116b53", PALETTE["Critical"], PALETTE["High"]]),
                                      legend=alt.Legend(orient="top", title=None)),
                      strokeDash=alt.StrokeDash("Series:N", legend=None),
                      tooltip=["Visit:N", "Total:Q", "Critical:Q", "High:Q"])
-             .properties(height=240))
+             .properties(height=210))
     st.altair_chart(chart, width="stretch")
     with st.expander("View trend data"):
         st.dataframe(series, hide_index=True)

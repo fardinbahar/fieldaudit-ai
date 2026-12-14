@@ -4,6 +4,7 @@ from copy import deepcopy
 import sqlite3
 
 import streamlit as st
+from ui import heading, empty_state
 
 from assessment import AssessmentError, assess
 import report_store
@@ -81,7 +82,8 @@ def show_assessment(audit):
                     st.text(f"{name} — {reply['question']}")
                     st.text(reply["answer"])
 
-    dashboard(findings, audit.answers, draft.questions)
+    with st.expander("Visit analytics and timeline"):
+        dashboard(findings, audit.answers, draft.questions)
     st.markdown("#### Supported findings")
     if not draft.findings:
         st.caption("No supported findings. This does not certify compliance.")
@@ -145,19 +147,19 @@ def show_report(number, context):
                        key=f"{context}_{number}", on_click="ignore")
     st.html(content)
     if context == "history":
-        dashboard(record["findings"], record["answers"])
+        with st.expander("Report analytics and timeline"):
+            dashboard(record["findings"], record["answers"])
 
 
 def audit_history():
-    st.divider()
-    st.subheader("Audit history")
+    heading("Audit history", "Select an approved demonstration audit to review evidence or download a PDF.")
     try:
         rows = report_store.reports()
     except sqlite3.Error:
         st.warning("Audit history unavailable. Check local database access.")
         return
     if not rows:
-        st.caption("Approved reports will appear here.")
+        empty_state("history", "No approved reports yet", "Finalize an assessment in Field Visit to save your first report.")
         return
     labels = {number: f"#{number} · {visit} · {name} · Approved {local_time(timestamp)}"
               for number, visit, name, timestamp in rows}
@@ -165,3 +167,8 @@ def audit_history():
                           index=None, placeholder="Select a previous report")
     if number is not None:
         show_report(number, "history")
+    else:
+        st.markdown("#### Recent approvals")
+        st.dataframe([{"Report": f"#{n}", "Visit date": visit, "Consultant": name,
+                       "Approved": local_time(timestamp)} for n, visit, name, timestamp in rows[:5]],
+                     hide_index=True, width="stretch")

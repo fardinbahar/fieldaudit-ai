@@ -3,6 +3,7 @@ from datetime import datetime
 from html import escape
 
 import streamlit as st
+from ui import heading, empty_state, metrics
 import report_store as store
 from reports import badge, local_time
 from standards import PRIORITY, STANDARDS
@@ -46,25 +47,33 @@ def timeline(items, states=None):
 
 
 def tracker(rows):
-    st.subheader("Corrective actions")
-    st.caption("Follow-up updates are separate from the approved report. Verification is a named attestation, without identity authentication.")
+    heading("Corrective actions", "Track resolution separately from approved reports. Verification is a named attestation without identity authentication.")
     labels = {n: f"Report #{n} · {visit} · {len(items)} actions" for n, visit, items in reversed(rows) if items}
     if not labels:
-        st.info("No approved findings to track for this property.")
+        empty_state("task_alt", "No actions to track", "Action plans appear here once a consultant approves an audit with findings.")
         return
     number = st.selectbox("Action plan", list(labels), format_func=labels.get, index=None,
                           placeholder="Choose an approved audit")
+    plan = number or next(iter(labels))
+    states = store.action_states(plan)
+    items = next(items for n, _, items in rows if n == plan)
     if not number:
+        st.markdown(f"#### Latest plan · Report #{plan}")
+    progress = [states.get(item["category"], {}) for item in items]
+    metrics([(status, sum(row.get("status", "Pending") == status for row in progress))
+             for status in store.STATUSES] +
+            [("Verified", sum(bool(row.get("verified_at")) for row in progress))])
+    if not number:
+        timeline(items, states)
         return
-    states = store.action_states(number)
-    items = store.load(number)["findings"]
-    timeline(items, states)
+    with st.expander("View timeline"):
+        timeline(items, states)
     for item in sorted(items, key=due_order):
         name = item["category"]
         state = states.get(name, {})
         status = state.get("status", "Pending")
         key = f"action_{number}_{name}"
-        with st.expander(f"{name} · {status}"):
+        with st.expander(f"{name} · {status} · {item['deadline']}"):
             st.text(item["action"])
             if state.get("verified_at"):
                 st.text(f"Verified by {state['verifier']} · {local_time(state['verified_at'])}")

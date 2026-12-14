@@ -10,6 +10,7 @@ from reports import build_findings
 from base64 import b64encode
 from html import escape
 from standards import BRAND, LOGO
+from ui import heading, empty_state
 
 import streamlit as st
 
@@ -23,13 +24,8 @@ def show_header():
     st.html(Path(__file__).with_name("dashboard.css"))
     brand = b64encode(BRAND.read_bytes()).decode()
     logo = b64encode(LOGO.read_bytes()).decode()
-    st.html(f"""
-    <div class="brand">
-      <img class="bp" src="data:image/png;base64,{brand}" alt="BroadPeak">
-      <strong>FieldAudit AI</strong><span>Proof of concept</span>
-    </div>
-    <div class="site">
-      <svg viewBox="0 0 560 160" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
+    course = b64encode(b'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 160" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
+        <path fill="none" stroke="#75ac8e" opacity=".19" d="M102 0C260 142 382 -56 610 62M74 0C243 174 407 -44 610 76M35 0C229 200 427 -23 610 92"/>
         <circle cx="447" cy="70" r="43" fill="#f8d993"/>
         <path fill="#286855" d="M0 100 Q150 10 325 79 T560 42 V160 H0Z"/>
         <path fill="#48916b" d="M0 110 Q200 170 345 96 T560 90 V160 H0Z"/>
@@ -38,7 +34,14 @@ def show_header():
         <ellipse cx="392" cy="134" rx="10" ry="3" fill="#17483a"/>
         <path stroke="white" stroke-width="3" d="M392 134V28"/>
         <path fill="#f9ac66" d="M393 28L442 43L393 57Z"/>
-      </svg>
+      </svg>''').decode()
+    st.html(f"""
+    <div class="brand">
+      <img class="bp" src="data:image/png;base64,{brand}" alt="BroadPeak">
+      <strong>FieldAudit AI</strong><span>Proof of concept</span>
+    </div>
+    <div class="site">
+      <img class="course" alt="" src="data:image/svg+xml;base64,{course}">
       <div class="details"><img class="club" alt="{escape(LOCATION)}" src="data:image/{LOGO.suffix[1:]};base64,{logo}">
       <section><small>FRANCHISE OPERATIONS</small><h1>{escape(LOCATION)}</h1>
       <div>{escape(ADDRESS)}</div></section></div>
@@ -47,26 +50,26 @@ def show_header():
 
 
 def visit_form():
-    left, right = st.columns([2, 1])
+    left, right = st.columns([2, 1], vertical_alignment="bottom")
     consultant = left.text_input("Consultant name", placeholder="Full name", max_chars=100)
     audit_date = right.date_input("Audit date", format="MM/DD/YYYY")
 
-    heading = st.empty()
-    progress = st.empty()
-    st.caption("Sample questions pending brand approval. Observations are optional.")
+    with st.container(gap="xxsmall"):
+        checklist_header = st.empty()
+        progress = st.empty()
     answers = {}
     for index, (category, prompt) in enumerate(CHECKLIST.items()):
         if index % 2 == 0:
             columns = st.columns(2)
-        with columns[index % 2].container(border=True):
+        with columns[index % 2].container(border=True, key=f"check_{index}", gap="xsmall"):
             st.html(f'<div class="category"><span>{index + 1:02}</span>{escape(category)}</div>')
             response = st.radio(prompt, RESPONSES, index=None, horizontal=True, key=category)
             notes = st.text_area("Consultant observations", key=f"notes_{category}",
-                                 placeholder="What did you observe?", height=92, max_chars=3000)
+                                 placeholder="What did you observe? (optional)", height=76, max_chars=3000)
             answers[category] = Answer(response, notes)
 
     count = sum(answer.response is not None for answer in answers.values())
-    heading.html(f'<div class="section"><b>Audit checklist</b>'
+    checklist_header.html(f'<div class="section"><b>Audit checklist</b><small>Demo standards · Pending brand approval</small>'
                  f'<span>{count} of {len(answers)} answered</span></div>')
     progress.progress(count / len(answers))
     photo = st.text_area("Photographic evidence description (optional)",
@@ -75,11 +78,13 @@ def visit_form():
 
 
 def main():
-    st.set_page_config(page_title="FieldAudit AI | BroadPeak", layout="wide")
+    st.set_page_config(page_title="FieldAudit AI | BroadPeak", page_icon=":material/fact_check:", layout="wide")
     show_header()
     require_access()
     visit, overview, actions, history, feedback, performance = st.tabs([
-        "Field visit", "Dashboard", "Actions", "Audit history", "Customer feedback", "AI performance"])
+        ":material/fact_check: Field Visit", ":material/dashboard: Dashboard",
+        ":material/task_alt: Corrective Actions", ":material/history: Audit History",
+        ":material/reviews: Customer Feedback", ":material/monitoring: AI Performance"], key="workspace")
     with visit:
         visit_form()
     rows = []
@@ -88,17 +93,17 @@ def main():
         with overview:
             state = st.session_state
             if state.draft and not state.approved:
-                st.subheader("Current draft")
+                heading("Visit overview", "Supported findings only · Resolve open questions in Field Visit.", "Draft")
                 dashboard(build_findings(state.audit, state.draft), state.audit.answers, state.draft.questions)
             elif rows:
                 selected = next((r for r in rows if r[0] == state.report_id), rows[-1])
                 number, day, items = selected
-                st.subheader(f"Approved visit · #{number}")
-                st.caption(f"{day} · Demonstration findings")
+                heading("Visit overview", f"Report #{number} · {day} · Demonstration audit", "Approved")
                 dashboard(items, report_store.load(number)["answers"], states=report_store.action_states(number))
             else:
-                st.info("Generate an assessment to see property risks and suggested actions.")
-            historical(rows)
+                empty_state("dashboard", "No assessments yet", "Generate an assessment in Field Visit to see risks and priorities here.")
+            if rows or state.draft:
+                historical(rows)
         with actions:
             tracker(rows)
     except (sqlite3.Error, ValueError):
@@ -110,8 +115,9 @@ def main():
         show_feedback(rows)
     with performance:
         show_metrics(configured_model())
-    st.caption("Proof of concept · Shared demo access without individual accounts or tenant isolation.")
-    st.button("Sign out", on_click=logout)
+    with st.container(key="foot", horizontal=True, vertical_alignment="center", horizontal_alignment="left"):
+        st.caption("Shared demo access · No individual accounts or tenant isolation.")
+        st.button("Sign out", on_click=logout, type="tertiary", icon=":material/logout:")
 
 
 if __name__ == "__main__":
